@@ -1,0 +1,8 @@
+flask==2.2.5
+torch>=2.0.0
+torchvision>=0.15.0
+torchxrayvision>=0.0.41
+pydicom>=2.4.2
+pillow>=9.0.0
+numpy>=1.23
+opencv-python>=4.7.0

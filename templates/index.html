@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Chest X-ray Predictor</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <style>
+    :root{
+      --bg:#f5f7fa;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+    }
+    .dark {
+      --bg:#0f1724;
+      --card:#0b1220;
+      --text:#e6eef8;
+      --muted:#94a3b8;
+    }
+    body{background:var(--bg); color:var(--text); font-family:Inter,Arial,Helvetica,sans-serif;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:transparent}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo {
+      width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#0ea5a4,#0369a1);
+      display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;
+    }
+    .upload-card{max-width:680px;margin:36px auto;padding:28px;border-radius:12px;background:var(--card);box-shadow:0 8px 30px rgba(2,6,23,0.06);}
+    .title{font-weight:700;text-align:center;margin-bottom:8px}
+    .muted{color:var(--muted)}
+    /* spinner overlay */
+    .spinner-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:9999;display:none}
+    .spinner-box{background:white;padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}
+    .dark .spinner-box{background:#071226;color:var(--text)}
+  </style>
+</head>
+<body>
+
+  <div class="topbar container">
+    <div class="brand">
+      <div class="logo">XR</div>
+      <div>
+        <div style="font-weight:700">ChestXAI</div>
+        <div class="muted" style="font-size:12px">CXR inference — torchxrayvision + Grad-CAM</div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px">
+      <button id="darkToggle" class="btn btn-sm btn-outline-secondary">Dark</button>
+      <a class="btn btn-sm btn-outline-primary" href="/">Home</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="upload-card">
+      <h3 class="title">Upload Chest X-ray (JPG / PNG / DICOM)</h3>
+      <p class="muted text-center">Max 10 MB • Supported: .jpg .jpeg .png .dcm</p>
+
+      {% if error %}
+        <div class="alert alert-danger text-center">{{ error }}</div>
+      {% endif %}
+
+      <form id="uploadForm" action="{{ url_for('predict_ui') }}" method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+          <input type="file" class="form-control" name="image" id="imageInput" accept=".jpg,.jpeg,.png,.dcm" required>
+        </div>
+
+        <div class="d-grid">
+          <button type="submit" id="submitBtn" class="btn btn-primary btn-lg">Upload & Predict</button>
+        </div>
+      </form>
+
+      <hr class="my-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <small class="muted">API: <code>/api/predict</code> (form-data `file`)</small>
+        <small class="muted">Want Docker? see README</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- spinner overlay -->
+  <div id="spinnerOverlay" class="spinner-overlay">
+    <div class="spinner-box">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div>
+        <div style="font-weight:600">Processing image…</div>
+        <div class="muted" style="font-size:13px">This may take a few seconds (model warming/download occurs once)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dark mode toggle
+    const darkToggle = document.getElementById("darkToggle");
+    function setDark(on){
+      if(on) document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+      darkToggle.textContent = on ? "Light" : "Dark";
+    }
+    // remember preference
+    const stored = localStorage.getItem("cxr_dark");
+    setDark(stored === "1");
+
+    darkToggle.addEventListener("click", ()=>{
+      const now = !document.documentElement.classList.contains("dark");
+      setDark(now);
+      localStorage.setItem("cxr_dark", now ? "1" : "0");
+    });
+
+    // Show spinner on submit
+    const uploadForm = document.getElementById("uploadForm");
+    const spinnerOverlay = document.getElementById("spinnerOverlay");
+    uploadForm.addEventListener("submit", (e)=>{
+      // basic client validation
+      const f = document.getElementById("imageInput").files[0];
+      if(!f){ e.preventDefault(); alert("Select a file first"); return; }
+      if(f.size > (10 * 1024 * 1024)){ e.preventDefault(); alert("File too large (>10MB)"); return; }
+      // show spinner
+      spinnerOverlay.style.display = "flex";
+      // form will submit normally (server side renders result)
+    });
+  </script>
+
+</body>
+</html>

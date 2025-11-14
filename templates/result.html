@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Prediction Result</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    :root{ --bg:#eef1f5; --card:#fff; --text:#0f1724; --muted:#6b7280 }
+    .dark{ --bg:#071226; --card:#08131f; --text:#e6eef8; --muted:#94a3b8 }
+    body{background:var(--bg); color:var(--text); font-family:Inter,Arial,Helvetica,sans-serif}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#0ea5a4,#0369a1);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    .container-main{max-width:1200px;margin:18px auto}
+    .card-custom{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+    .heatmap-img{width:100%;border-radius:8px;border:1px solid #ddd}
+    .muted{color:var(--muted)}
+    .toggle-switch{display:flex;gap:10px;align-items:center}
+  </style>
+</head>
+<body>
+
+  <div class="topbar container">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="logo">XR</div>
+      <div>
+        <div style="font-weight:700">ChestXAI</div>
+        <div class="muted" style="font-size:12px">torchxrayvision • Grad-CAM</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center">
+      <button id="darkToggle" class="btn btn-sm btn-outline-secondary">Dark</button>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('index') }}">Upload another</a>
+    </div>
+  </div>
+
+  <div class="container-main">
+    <h3>Results for <strong>{{ filename }}</strong></h3>
+    <div class="row g-4 mt-2">
+      <div class="col-lg-7">
+        <div class="card-custom">
+          <h5>Predicted probabilities</h5>
+          <table class="table table-borderless">
+            <thead>
+              <tr><th>Label</th><th style="width:120px">Probability</th></tr>
+            </thead>
+            <tbody>
+              {% for label, p in probs %}
+              <tr>
+                <td>{{ label }}</td>
+                <td><strong>{{ '%.3f'|format(p) }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <hr/>
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div><b>Explained:</b> {{ chosen_label }} ({{ '%.3f'|format(chosen_prob) }})</div>
+              <div class="muted">Preprocess: {{ latency.preprocess_time_s }} s • Inference: {{ latency.inference_time_s }} s • Total: {{ latency.total_time_s }} s</div>
+            </div>
+
+            <div class="toggle-switch">
+              <label class="form-check-label muted">Show heatmap</label>
+              <input id="heatToggle" class="form-check-input" type="checkbox" checked/>
+              <a id="downloadBtn" class="btn btn-outline-success btn-sm" href="{{ overlay_url }}" download="overlay_{{ filename }}.png">Download Overlay</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card-custom text-center">
+          <h5>Image + Heatmap</h5>
+          <div id="imageWrapper" style="position:relative">
+            <img id="overlayImage" class="heatmap-img" src="{{ overlay_url }}" alt="overlay">
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // dark mode
+    const darkToggle = document.getElementById("darkToggle");
+    function setDark(on){
+      if(on) document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+      darkToggle.textContent = on ? "Light" : "Dark";
+    }
+    const stored = localStorage.getItem("cxr_dark"); setDark(stored === "1");
+    darkToggle.addEventListener("click", ()=>{ const now = !document.documentElement.classList.contains("dark"); setDark(now); localStorage.setItem("cxr_dark", now ? "1" : "0"); });
+
+    // heatmap toggle
+    const heatToggle = document.getElementById("heatToggle");
+    const overlayImage = document.getElementById("overlayImage");
+    heatToggle.addEventListener("change", ()=>{ overlayImage.style.display = heatToggle.checked ? "block" : "none"; });
+
+    // ensure download button uses current overlay url
+    const downloadBtn = document.getElementById("downloadBtn");
+    downloadBtn.href = "{{ overlay_url }}";
+  </script>
+
+</body>
+</html>
